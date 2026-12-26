@@ -13,8 +13,8 @@ use traversal_bot::{bot, fuel_left, index_of, log, Turn};
 use crate::engine::{Engine, Flags, MAX_TURNS};
 use crate::eval::EvalCfg;
 
-/// Fuel gardé en réserve pour répondre proprement (3/16 du budget d'un coup).
-const FUEL_RESERVE: u64 = 2_000_000_000 / 16 * 3;
+/// Fuel gardé en réserve pour répondre proprement (1/32 du budget d'un coup).
+const FUEL_RESERVE: u64 = 2_000_000_000 / 32;
 /// En dessous : plus de recherche, choix glouton sûr.
 const FUEL_FLOOR: u64 = 400_000;
 
