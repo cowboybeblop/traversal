@@ -14,8 +14,8 @@ use traversal_bot::core::Rng;
 use obsidienne::engine::{Engine, Flags, MAX_TURNS};
 use obsidienne::eval::{eval, EvalCfg};
 
-/// Fuel alloué par coup en simulation (l'arène donne 2 Md, on en garde 3/16 en réserve).
-const FUEL_BUDGET: u64 = 2_000_000_000 / 16 * 13;
+/// Fuel alloué par coup en simulation (l'arène donne 2 Md, on en garde 1/32 en réserve).
+const FUEL_BUDGET: u64 = 2_000_000_000 / 32 * 31;
 /// Fuel consommé par nœud du moteur de référence (étalonnage d'origine).
 const REF_FUEL_PER_NODE: u64 = 23_400;
 const BASE_SEED: u64 = 0xDEAD_BEEF;
@@ -697,8 +697,8 @@ fn duel_book(lvl: u8, n: usize, off: usize) {
         }
     }
     println!(
-        "duelb L{} fuel1625000000 [{}+{}]: {}V-{}D-{}N ({} Elo) [{:.0} s] longues(≥150): {}/{}",
-        lvl, off, off + n, v, d, dr, elo(v, d, dr), t0.elapsed().as_secs_f64(), long_games, n
+        "duelb L{} fuel{} [{}+{}]: {}V-{}D-{}N ({} Elo) [{:.0} s] longues(≥150): {}/{}",
+        lvl, FUEL_BUDGET, off, off + n, v, d, dr, elo(v, d, dr), t0.elapsed().as_secs_f64(), long_games, n
     );
 }
 

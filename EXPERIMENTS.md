@@ -476,3 +476,61 @@ parties courtes (pruning/fuel inchangés avant ply 120).
 
 - `adj` retenu (premier flag livré depuis v5.3 : rationnel règle-exacte, coût nul).
 - Config prod : v5.3 + book + adj.
+
+### Session v13 — couverture racine et budget de fuel réel
+
+Deux pistes structurelles ont été testées avec le runner officiel
+`traversal-arena` (Wasmtime, 2 Md de fuel par coup, plateaux et couleurs miroir),
+et non avec la seule simulation de fuel du harnais WASI.
+
+**Couverture racine.** Le sanity avait observé 98 coups légaux alors que la racine
+ne conservait que les 96 premiers dans l'ordre du générateur. Deux variantes ont
+été criblées : `rall` (tous les coups) et `rsel` (tri de tous les coups puis
+conservation des 96 meilleurs selon la clé racine). À 48 parties contre v12 :
+`rall` +22 ± 103 Elo, `rsel` +22 ± 103 ; `rsel` ajouté à la réserve v13 fait
+−7 ± 100 contre la réserve seule. Aucun gain démontré : prototypes rejetés et
+code retiré. Le raccourci de sortie Sentinelle de production masquait déjà le cas
+tactique le plus grave.
+
+**Réserve de fuel.** v12 arrêtait la recherche à 1,625 Md et réservait 375 M
+(3/16) pour retourner le coup. Criblage à 48 parties contre v12, sans faute :
+
+| Réserve | Budget de recherche | Résultat |
+|---|---:|---:|
+| 1/16 | 1,875 Md | +29 ± 104 Elo |
+| **1/32** | **1,9375 Md** | **+66 ± 109 Elo** |
+| 1/64 | 1,96875 Md | +22 ± 103 Elo |
+
+1/32 offre donc 312,5 M de fuel de recherche supplémentaire (+19,2 %) tout en
+conservant 62,5 M de réserve. 1/64 n'apporte que 31,25 M de plus et perd son
+avance dans le bruit : 1/32 est retenu. Le binaire exact final, sans les
+prototypes racine, reproduit le criblage 1/32 : 25V-16D-7N, +66 ± 109 Elo.
+
+**Validation finale sur 400 parties WASM officielles** (200 plateaux × deux
+couleurs, v13 contre le binaire v12 versionné) :
+
+- **204V-154D-42N, +44 ± 35 Elo** ;
+- fuel moyen de v13 : 1 285 M par coup (64 % du budget, livre et arrêts précoces
+  inclus) ; **0 faute** ;
+- contre Mont Blanc, 40 parties officielles : **37V-3D-0N**, 0 faute ;
+- `cargo test --workspace` : 7 réussites ; `check` officiel, `prodpath`, sanity et
+  rejeu déterministe : OK ;
+- SPRT pentanomial sur paires miroir, logistique Elo en base 10, α=β=5 %, taux de
+  nulles fixé à 0,10 : **H0=0 / H1=+40 acceptée à 294 parties, LLR=2,982** ;
+- sensibilité du même test : acceptation à 294 p. pour nulles=0,05, 294 pour
+  0,15 et 288 pour 0,20 ; H1=+20 reste **inconclusif** à 400 p. (LLR=2,278).
+  La mesure supporte donc un gain de l'ordre de +40 Elo, pas une preuve formelle
+  de tout gain aussi petit que +20.
+
+Reproduction du test statistique :
+
+```sh
+python3 tools/arena_sprt.py duel.log --elo0 0 --elo1 40 --draw-rate 0.10
+```
+
+## Livraison v13
+
+- `FUEL_RESERVE` = 2 Md / 32 ; `FUEL_FLOOR` et `Flags::best()` inchangés.
+- Nouveau outil `tools/arena_sprt.py` pour les journaux du runner officiel.
+- Binaire `dist/obsidienne.wasm` : 264 699 octets, SHA-256
+  `eb88e76732026be85ae18c3623d26edfd349caa006b8126feb5eef7af188cae8`.
